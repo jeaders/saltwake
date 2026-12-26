@@ -99,6 +99,55 @@ Open `dist/index.html` after `npm run build`, or deploy the `dist/` folder to:
 - Cloudflare Pages
 - Any static host
 
+### Optional phone controls (Controller+)
+
+The normal build stays offline. To include phone controls, place the
+[SDK](https://github.com/controller-plus/sdk/tree/be420f1a948c7a68496d1b4beb4b4e3395829b78)
+next to this checkout as `../sdk`, or set `CONTROLLER_PLUS_SDK` to its path.
+
+```bash
+git clone --branch v0.40.3 --depth 1 https://github.com/controller-plus/sdk.git ../sdk
+npm ci --ignore-scripts
+npm run build:phone
+npm run preview -- --host 127.0.0.1
+```
+
+Open the preview on the computer. Choose **Gioca con il telefono** on the
+start or pause screen, then **Connetti con Controller+**. Scan the computer's
+QR with the phone camera. Choose **Join in your browser** and **Play** or
+**Skip**. No app or account is required. Keep the invitation private.
+
+**P1 TELEFONO** controls the same captain as the keyboard, gamepad and touch
+controls. Choose a voyage on the phone. Steer with the stick, hold Boost and
+use the labelled tools. Near land, **Sbarca** goes ashore. Use **Azione** by
+a port and **Salpa** on a beach. Select opens the journal and Start pauses.
+After a drop, return to the same phone tab and press **Continua**. Disconnect
+from the paired button or return to the main menu to end the room.
+
+The phone build copies the pinned SDK's `src/*.mjs` and `LICENSE.md` into
+`dist/controller-plus/` under the Controller+ SDK Integration License 0.1
+(source available, separate from Saltwake's MIT license). Serve the whole
+folder with the game over HTTP locally or HTTPS in production. Only after
+confirmation does the game import the local `src/relay-host.mjs` and its
+imports, POST to `https://controller.plus/relay/api/rooms` and connect to
+the returned Controller+ WebSocket. This trusts Controller+ with pairing,
+one phone's input and its control layouts. Peer links and SDK gamepad polling
+are off. Saltwake sends no scores, names, saves or analytics. The phone
+uses the service's current web client, which can send usage counts with a
+browser ID (see [privacy](https://controller.plus/privacy)). Rebuild with
+`npm run build` to omit the feature and SDK.
+
+To test without the service, use Node 22+, installed Chrome or Chromium and
+the pinned SDK checkout above. The following build only accepts the relay
+on its own 127.0.0.1 origin. The test runs the SDK fixture and a simulated
+touch phone on loopback and stops them on exit.
+
+```bash
+npm ci --prefix ../sdk --omit=dev --ignore-scripts
+PHONE_LOOPBACK=1 npm run build:phone
+node scripts/test-phone.mjs
+```
+
 ### Install as PWA
 Open the game in Chrome/Safari and use **Add to Home Screen**. The manifest and meta tags are already configured.
 

@@ -58,6 +58,9 @@ export class Input {
   W = 800;
   H = 600;
   boostLatch = false;
+  // Keep remote holds and edges separate. Losing the phone must never
+  // synthesize key releases or clear an action queued by a local device.
+  phone = { x: 0, y: 0, boost: false, pressed: new Set<Action>() };
   private mouseBoost = false;
   private pressedSet = new Set<Action>();
   private pointers = new Map<number, PointerRole>();
@@ -138,13 +141,11 @@ export class Input {
 
   // ------------------------------------------------------------- queries
   consume(a: Action): boolean {
-    if (this.pressedSet.has(a)) {
-      this.pressedSet.delete(a);
-      return true;
-    }
-    return false;
+    const remote = this.phone.pressed.delete(a);
+    return this.pressedSet.delete(a) || remote;
   }
   clearPressed() {
+    this.phone.pressed.clear();
     this.pressedSet.clear();
   }
   press(a: Action) {
@@ -153,7 +154,7 @@ export class Input {
 
   boostHeld(): boolean {
     for (const k of BOOST_KEYS) if (this.keys.has(k)) return true;
-    return this.boostLatch || this.mouseBoost;
+    return this.boostLatch || this.mouseBoost || this.phone.boost;
   }
 
   /** Writes movement vector (|v| <= 1) into out. */
@@ -168,12 +169,22 @@ export class Input {
     } else if (this.stick.active) {
       x = this.stick.x;
       y = this.stick.y;
+    } else {
+      x = this.phone.x;
+      y = this.phone.y;
     }
     out.x = x;
     out.y = y;
   }
 
+  releasePhone() {
+    this.phone.x = this.phone.y = 0;
+    this.phone.boost = false;
+    this.phone.pressed.clear();
+  }
+
   releaseAll() {
+    this.releasePhone();
     this.keys.clear();
     this.pointers.clear();
     this.stick.active = false;

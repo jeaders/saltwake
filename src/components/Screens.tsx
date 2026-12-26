@@ -101,7 +101,7 @@ function MuteButton({ muted, onToggle }: { muted: boolean; onToggle: () => void 
 // ---------------------------------------------------------------------------
 // start screen
 // ---------------------------------------------------------------------------
-export function StartScreen(props: { mode: GameMode; hasSave: boolean; onMode: (m:GameMode)=>void; onContinue: ()=>void; onPlay: () => void; onScores: () => void; onJournal: () => void; muted: boolean; onMute: () => void; best: number; touch: boolean }) {
+export function StartScreen(props: { phone?: ReactNode; mode: GameMode; hasSave: boolean; onMode: (m:GameMode)=>void; onContinue: ()=>void; onPlay: () => void; onScores: () => void; onJournal: () => void; muted: boolean; onMute: () => void; best: number; touch: boolean }) {
   return (
     <div className="overlay" style={{ background: "radial-gradient(ellipse at 50% 35%, rgba(6,24,42,.32), rgba(4,14,26,.85))" }}>
       <div className="glass start-card anim-pop w-full max-w-[720px] px-5 py-6 sm:px-9 sm:py-6">
@@ -115,6 +115,7 @@ export function StartScreen(props: { mode: GameMode; hasSave: boolean; onMode: (
           <div className="voyage-mode-select"><button className={props.mode==="free"?"active":""} onClick={()=>props.onMode("free")}><Icon name="compass" size={17}/><span><b>Viaggio libero</b><small>Senza conto alla rovescia</small></span></button><button className={props.mode==="challenge"?"active":""} onClick={()=>props.onMode("challenge")}><Icon name="sun" size={17}/><span><b>Sfida a tempo</b><small>Pesca, combo e classifica</small></span></button></div>
           <p className="mode-hint">Puoi cambiare modalità in qualsiasi momento dal menu di pausa.</p>
           <button className="btn btn-primary w-full max-w-[340px] !py-3.5 text-[25px] tracking-wider" autoFocus onClick={props.onPlay}>ESPLORA <span className="inline-flex align-middle ml-2"><Icon name="arrow" size={25} /></span></button>
+          {props.phone}
           {props.hasSave&&<button className="resume-voyage" onClick={props.onContinue}><Icon name="compass" size={16}/>Riprendi il viaggio salvato<Icon name="arrow" size={16}/></button>}
           <div className="-mt-1 text-xs text-[#fff4dc]/50">{props.touch ? "Tocca per iniziare l’avventura" : <>Premi <Kbd>INVIO</Kbd> o <Kbd>SPAZIO</Kbd> per iniziare</>}</div>
         </div>
@@ -136,7 +137,7 @@ export function StartScreen(props: { mode: GameMode; hasSave: boolean; onMode: (
 // ---------------------------------------------------------------------------
 // pause
 // ---------------------------------------------------------------------------
-export function PauseMenu(props: { onResume: () => void; onRestart: () => void; onMenu: () => void; mode: GameMode; onSwitchMode: () => void; muted: boolean; onMute: () => void; touch: boolean }) {
+export function PauseMenu(props: { phone?: ReactNode; onResume: () => void; onRestart: () => void; onMenu: () => void; mode: GameMode; onSwitchMode: () => void; muted: boolean; onMute: () => void; touch: boolean }) {
   return (
     <div className="overlay" style={{ background: "rgba(4,14,26,0.62)" }}>
       <div className="glass anim-pop flex w-full max-w-[380px] flex-col items-center gap-3 px-6 py-7">
@@ -154,6 +155,7 @@ export function PauseMenu(props: { onResume: () => void; onRestart: () => void; 
         <button className="btn btn-ghost w-full" onClick={props.onMenu}>
           Menu principale
         </button>
+        {props.phone}
         <MuteButton muted={props.muted} onToggle={props.onMute} />
       </div>
     </div>
@@ -269,7 +271,7 @@ function useCountUp(target: number, ms = 1100) {
   return v;
 }
 
-export function GameOver(props: { summary: RunSummary; onRestart: () => void; onMenu: () => void; onScores: () => void; touch: boolean }) {
+export function GameOver(props: { phone?: ReactNode; summary: RunSummary; onRestart: () => void; onMenu: () => void; onScores: () => void; touch: boolean }) {
   const s = props.summary;
   const shown = useCountUp(s.score);
   const [scores, setScores] = useState<ScoreEntry[]>(() => loadScores());
@@ -322,6 +324,7 @@ export function GameOver(props: { summary: RunSummary; onRestart: () => void; on
             SALPA ANCORA {!props.touch && <span className="ml-1 text-sm opacity-80">(R)</span>}
           </button>
           <div className="flex flex-wrap items-center justify-center gap-2">
+            {props.phone}
             {s.rank > 0 && (
               <NameField
                 onChange={(n) => {
