@@ -178,13 +178,13 @@ export function connectPhone(g: Game, relay: string, setMode: (m: GameMode) => v
     if (relay === "loopback" && location.hostname !== "127.0.0.1") return close("error");
     const r: Room = await sdk.createRoom({
       game: { id: "saltwake", name: "Saltwake" }, maxPlayers: 1, peer: false, localControllers: false,
+      signal: stop.signal,
       relay: relay === "loopback" ? location.origin : relay,
       inputFilter: ({ input }: { input: State }) => Array.isArray(input?.axes) && input.axes.length === 4 &&
         input.axes.every(Number.isFinite) && Array.isArray(input.buttons) && input.buttons.length === 16 &&
         input.buttons.every(Number.isFinite),
       fetchImpl: (url: string, options: RequestInit) => fetch(url, {
         ...options, redirect: "error", referrerPolicy: "no-referrer", credentials: "omit",
-        signal: options.signal ? AbortSignal.any([stop.signal, options.signal]) : stop.signal,
       }),
     });
     if (closed) return r.close();
