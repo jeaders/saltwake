@@ -102,11 +102,11 @@ Open `dist/index.html` after `npm run build`, or deploy the `dist/` folder to:
 ### Optional phone controls (Controller+)
 
 The normal build stays offline. To include phone controls, place the
-[SDK](https://github.com/controller-plus/sdk/tree/be420f1a948c7a68496d1b4beb4b4e3395829b78)
+[SDK](https://github.com/controller-plus/sdk/tree/08ad2c496161f45fec3d245393fb7943b12c342d)
 next to this checkout as `../sdk`, or set `CONTROLLER_PLUS_SDK` to its path.
 
 ```bash
-git clone --branch v0.40.3 --depth 1 https://github.com/controller-plus/sdk.git ../sdk
+git clone --branch v0.41.6 --depth 1 https://github.com/controller-plus/sdk.git ../sdk
 npm ci --ignore-scripts
 npm run build:phone
 npm run preview -- --host 127.0.0.1

@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename);
 // Only the phone build ships the pinned browser modules. Read Git blobs, never
 // run the SDK checkout's scripts or include untracked files in the build.
 function phoneSDK(): Plugin {
-  const revision = "be420f1a948c7a68496d1b4beb4b4e3395829b78"; // v0.40.3
+  const revision = "08ad2c496161f45fec3d245393fb7943b12c342d"; // v0.41.6
   const cwd = process.env.CONTROLLER_PLUS_SDK || path.resolve(__dirname, "../sdk");
   const git = (...args: string[]) => execFileSync("git", ["--no-replace-objects", ...args], { cwd });
   return {
