@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -11,11 +12,14 @@ assert(html.includes("relay-host.mjs") && html.includes("loopback") && !html.inc
 const sdk = file => pathToFileURL(resolve(process.env.CONTROLLER_PLUS_SDK || "../sdk", file));
 const { withControllerTest, waitFor } = await import(sdk("testing/index.mjs"));
 const { networkRelay } = await import(sdk("tests/network-relay-fixture.mjs"));
+const { WebSocketServer } = createRequire(sdk("package.json"))("ws");
 const relay = await networkRelay();
+let holdWelcome = true, hellos = 0, peak = 0;
 let attempts = 0, modules = 0;
 
 const server = createServer(async (req, res) => {
-  res.setHeader("Content-Security-Policy", "connect-src 'self' " + new URL(relay.created.endpoint).origin);
+  const endpoint = holdWelcome ? `ws://127.0.0.1:${server.address().port}/pending` : relay.created.endpoint;
+  res.setHeader("Content-Security-Policy", "connect-src 'self' " + new URL(endpoint).origin);
   if (req.url === "/?debug") return res.writeHead(200, { "Content-Type": "text/html" }).end(html);
   if (/^\/controller-plus\/src\/[a-z0-9-]+\.mjs$/.test(req.url)) {
     modules++;
@@ -27,16 +31,27 @@ const server = createServer(async (req, res) => {
     assert.deepEqual(JSON.parse(body), { game: { id: "saltwake", name: "Saltwake" }, maxPlayers: 1 });
     if (++attempts === 1) return res.writeHead(503).end("{}");
     return res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({
-      ...relay.created, joinCode: "SAMPLE",
+      ...relay.created, endpoint, joinCode: attempts === 2 ? "STALE" : "SAMPLE",
     }));
   }
   res.writeHead(404).end();
 });
 
+// Hold welcome after the HTTP response and the host's hello, until a retry arrives.
+const pending = new WebSocketServer({ server, path: "/pending" });
+pending.on("connection", socket => {
+  peak = Math.max(peak, pending.clients.size);
+  socket.once("message", data => {
+    const frame = JSON.parse(data.toString());
+    if (frame.type === "hello" && frame.role === "host") hellos++;
+  });
+});
+
 try {
   await new Promise(done => server.listen(0, "127.0.0.1", done));
   await withControllerTest({ timeoutMs: 30000 }, async driver => {
-    const page = await driver.openPage(`http://127.0.0.1:${server.address().port}/?debug`);
+    const url = `http://127.0.0.1:${server.address().port}/?debug`;
+    let page = await driver.openPage(url);
     // Read the game's existing debug snapshot. All gameplay comes from browser touches.
     const check = expression => page.waitFor(`(() => { const g = window.__saltwake; return ${expression}; })()`,
       { message: expression });
@@ -53,8 +68,36 @@ try {
     await click("Gioca con il telefono");
     await click("Connetti con");
     await click("Riprova");
+    await waitFor(() => hellos === 1, { message: "first host hello" });
+    await click("Annulla");
+    await click("Gioca con il telefono");
+    await click("Connetti con");
+    await waitFor(() => hellos === 2, { message: "retry host hello" });
+    for (const socket of pending.clients) {
+      socket.send(JSON.stringify({ v: 1, type: "welcome", role: "host", room: relay.created.room, wire: 1 }));
+    }
+    await check('document.body.innerText.includes("SAMPLE") && !document.querySelector("dialog").textContent.includes("STALE")');
+    assert.equal(peak, 1, "cancelled socket overlapped retry");
+    await click("Annulla");
+    await waitFor(() => pending.clients.size === 0, { timeoutMs: 1000 });
+
+    await click("Gioca con il telefono");
+    await click("Connetti con");
+    await waitFor(() => hellos === 3, { message: "host hello before pagehide" });
+    await page.evaluate('window.dispatchEvent(new Event("pagehide"))');
+    await waitFor(() => pending.clients.size === 0, { timeoutMs: 1000, message: "pending socket after pagehide" });
+    await check('!document.querySelector("dialog[open]") && !document.querySelector("dialog").textContent.includes("ENTER CODE")');
+    assert.equal(attempts, 4);
+    assert.deepEqual(await page.errors(), []);
+    await page.close();
+
+    holdWelcome = false;
+    page = await driver.openPage(url);
+    await check('g?.phase === "menu"');
+    await click("Gioca con il telefono");
+    await click("Connetti con");
     await check('document.body.innerText.includes("SAMPLE")');
-    assert.equal(attempts, 2);
+    assert.equal(attempts, 5);
 
     const phone = await driver.openPhone(relay.created.joinURL, { name: "Onda", orientation: "landscape" });
     const seat = await phone.ready();
@@ -96,6 +139,8 @@ try {
   });
   console.log("Phone controls passed");
 } finally {
+  for (const socket of pending.clients) socket.terminate();
+  pending.close();
   server.closeAllConnections();
   server.close();
   await relay.close();
