@@ -21,6 +21,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:phone": "vite build --mode phone",
     "preview": "vite preview",
     "lint": "echo \"Add your linter here (e.g. eslint, biome)\" && exit 0",
     "typecheck": "tsc --noEmit"

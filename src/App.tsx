@@ -4,6 +4,7 @@ import type { Phase, RunSummary } from "./game/types";
 import { audio } from "./game/audio";
 import { bestScore } from "./game/storage";
 import { GameOver, HighScores, PauseMenu, StartScreen } from "./components/Screens";
+import { usePhone } from "./components/PhoneControls";
 import { Harbor } from "./components/Harbor";
 import { Journal } from "./components/Journal";
 import { AdventureHud } from "./components/AdventureHud";
@@ -66,16 +67,17 @@ export default function App() {
     return () => window.clearInterval(id);
   }, []);
   const g = gameRef.current;
+  const phone = usePhone(g, hasSave, scoresOpen, setMode);
 
   return <div className="fixed inset-0 select-none" data-version={version}>
     <canvas ref={canvasRef} className="game" aria-label="Saltwake: naviga nel mondo, pesca e sbarca nei porti" />
     {(phase === "playing" || phase === "walking") && g && <AdventureHud game={g} />}
-    {phase === "menu" && <StartScreen mode={mode} hasSave={hasSave} onMode={(m)=>{setMode(m);if(g)g.mode=m;}} onContinue={()=>{setMode("free");g?.continueVoyage();}} onPlay={play} onScores={() => setScoresOpen(true)} onJournal={() => g?.adventure.journal()} muted={muted} onMute={toggleMute} best={best} touch={touch} />}
-    {phase === "paused" && <PauseMenu mode={g?.mode ?? mode} onSwitchMode={() => { if (!g) return; g.switchMode(g.mode === "free" ? "challenge" : "free"); setMode(g.mode); refresh(v => v + 1); }} onResume={() => g?.resume()} onRestart={() => g?.restart()} onMenu={() => g?.toMenu()} muted={muted} onMute={toggleMute} touch={touch} />}
+    {phase === "menu" && <StartScreen phone={phone} mode={mode} hasSave={hasSave} onMode={(m)=>{setMode(m);if(g)g.mode=m;}} onContinue={()=>{setMode("free");g?.continueVoyage();}} onPlay={play} onScores={() => setScoresOpen(true)} onJournal={() => g?.adventure.journal()} muted={muted} onMute={toggleMute} best={best} touch={touch} />}
+    {phase === "paused" && <PauseMenu phone={phone} mode={g?.mode ?? mode} onSwitchMode={() => { if (!g) return; g.switchMode(g.mode === "free" ? "challenge" : "free"); setMode(g.mode); refresh(v => v + 1); }} onResume={() => g?.resume()} onRestart={() => g?.restart()} onMenu={() => g?.toMenu()} muted={muted} onMute={toggleMute} touch={touch} />}
     {phase === "docked" && g?.adventure.site && <Harbor key={g.adventure.site.id} game={g} />}
     {phase === "atlas" && g && <WorldAtlas game={g} />}
     {phase === "journal" && g && <Journal profile={g.adventure.profile} onClose={() => g.adventure.closeJournal()} />}
-    {phase === "over" && summary && <GameOver key={summary.entryId} summary={summary} touch={touch} onRestart={() => g?.restart()} onMenu={() => g?.toMenu()} onScores={() => setScoresOpen(true)} />}
+    {phase === "over" && summary && <GameOver phone={phone} key={summary.entryId} summary={summary} touch={touch} onRestart={() => g?.restart()} onMenu={() => g?.toMenu()} onScores={() => setScoresOpen(true)} />}
     {scoresOpen && <div data-block-gamekeys><HighScores onClose={() => setScoresOpen(false)} highlight={phase === "over" ? summary?.entryId : undefined} /></div>}
   </div>;
 }
